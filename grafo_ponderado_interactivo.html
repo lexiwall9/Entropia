@@ -1,0 +1,179 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script src="lib/bindings/utils.js"></script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 750px;
+                 background-color: #ffffff;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+
+             
+             #config {
+                 float: left;
+                 width: 400px;
+                 height: 600px;
+             }
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+        
+            <div id="config"></div>
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#97c2fc", "font": {"color": "black"}, "id": "x1", "label": "x1", "shape": "dot", "size": 25, "title": "Variable x1"}, {"color": "#97c2fc", "font": {"color": "black"}, "id": "x2", "label": "x2", "shape": "dot", "size": 25, "title": "Variable x2"}, {"color": "#97c2fc", "font": {"color": "black"}, "id": "x5", "label": "x5", "shape": "dot", "size": 25, "title": "Variable x5"}, {"color": "#97c2fc", "font": {"color": "black"}, "id": "x4", "label": "x4", "shape": "dot", "size": 25, "title": "Variable x4"}, {"color": "#97c2fc", "font": {"color": "black"}, "id": "x6", "label": "x6", "shape": "dot", "size": 25, "title": "Variable x6"}, {"color": "#97c2fc", "font": {"color": "black"}, "id": "x9", "label": "x9", "shape": "dot", "size": 25, "title": "Variable x9"}, {"color": "#97c2fc", "font": {"color": "black"}, "id": "x3", "label": "x3", "shape": "dot", "size": 25, "title": "Variable x3"}, {"color": "#97c2fc", "font": {"color": "black"}, "id": "x7", "label": "x7", "shape": "dot", "size": 25, "title": "Variable x7"}, {"color": "#97c2fc", "font": {"color": "black"}, "id": "x8", "label": "x8", "shape": "dot", "size": 25, "title": "Variable x8"}]);
+                  edges = new vis.DataSet([{"from": "x1", "label": "0.004", "title": "IM(x1,x2) = 0.004027", "to": "x2", "value": 1}, {"from": "x1", "label": "0.419", "title": "IM(x1,x5) = 0.419144", "to": "x5", "value": 4.1914406059085305}, {"from": "x1", "label": "0.000", "title": "IM(x1,x4) = 0.000277", "to": "x4", "value": 1}, {"from": "x1", "label": "0.003", "title": "IM(x1,x6) = 0.002553", "to": "x6", "value": 1}, {"from": "x1", "label": "0.003", "title": "IM(x1,x9) = 0.003303", "to": "x9", "value": 1}, {"from": "x1", "label": "0.001", "title": "IM(x1,x3) = 0.001240", "to": "x3", "value": 1}, {"from": "x1", "label": "0.000", "title": "IM(x1,x7) = 0.000163", "to": "x7", "value": 1}, {"from": "x1", "label": "0.000", "title": "IM(x1,x8) = 0.000163", "to": "x8", "value": 1}, {"from": "x2", "label": "0.671", "title": "IM(x2,x5) = 0.670811", "to": "x5", "value": 6.708114637064632}, {"from": "x2", "label": "0.000", "title": "IM(x2,x4) = 0.000447", "to": "x4", "value": 1}, {"from": "x2", "label": "0.001", "title": "IM(x2,x6) = 0.000613", "to": "x6", "value": 1}, {"from": "x2", "label": "0.002", "title": "IM(x2,x9) = 0.002012", "to": "x9", "value": 1}, {"from": "x2", "label": "0.001", "title": "IM(x2,x3) = 0.000647", "to": "x3", "value": 1}, {"from": "x2", "label": "0.000", "title": "IM(x2,x7) = 0.000013", "to": "x7", "value": 1}, {"from": "x2", "label": "0.000", "title": "IM(x2,x8) = 0.000013", "to": "x8", "value": 1}, {"from": "x5", "label": "0.002", "title": "IM(x5,x4) = 0.001551", "to": "x4", "value": 1}, {"from": "x5", "label": "0.003", "title": "IM(x5,x6) = 0.002840", "to": "x6", "value": 1}, {"from": "x5", "label": "0.007", "title": "IM(x5,x9) = 0.006533", "to": "x9", "value": 1}, {"from": "x5", "label": "0.001", "title": "IM(x5,x3) = 0.000943", "to": "x3", "value": 1}, {"from": "x5", "label": "0.000", "title": "IM(x5,x7) = 0.000078", "to": "x7", "value": 1}, {"from": "x5", "label": "0.000", "title": "IM(x5,x8) = 0.000078", "to": "x8", "value": 1}, {"from": "x4", "label": "0.000", "title": "IM(x4,x6) = 0.000266", "to": "x6", "value": 1}, {"from": "x4", "label": "0.718", "title": "IM(x4,x9) = 0.717910", "to": "x9", "value": 7.17910015869478}, {"from": "x4", "label": "0.001", "title": "IM(x4,x3) = 0.001426", "to": "x3", "value": 1}, {"from": "x4", "label": "0.001", "title": "IM(x4,x7) = 0.001052", "to": "x7", "value": 1}, {"from": "x4", "label": "0.001", "title": "IM(x4,x8) = 0.001052", "to": "x8", "value": 1}, {"from": "x6", "label": "1.000", "title": "IM(x6,x9) = 0.999651", "to": "x9", "value": 9.996508396313203}, {"from": "x6", "label": "0.001", "title": "IM(x6,x3) = 0.001281", "to": "x3", "value": 1}, {"from": "x6", "label": "0.001", "title": "IM(x6,x7) = 0.001038", "to": "x7", "value": 1}, {"from": "x6", "label": "0.001", "title": "IM(x6,x8) = 0.001038", "to": "x8", "value": 1}, {"from": "x9", "label": "0.003", "title": "IM(x9,x3) = 0.002795", "to": "x3", "value": 1}, {"from": "x9", "label": "0.002", "title": "IM(x9,x7) = 0.002075", "to": "x7", "value": 1}, {"from": "x9", "label": "0.002", "title": "IM(x9,x8) = 0.002075", "to": "x8", "value": 1}, {"from": "x3", "label": "0.807", "title": "IM(x3,x7) = 0.806941", "to": "x7", "value": 8.069414217355446}, {"from": "x3", "label": "0.807", "title": "IM(x3,x8) = 0.806941", "to": "x8", "value": 8.069414217355446}, {"from": "x7", "label": "1.000", "title": "IM(x7,x8) = 0.999988", "to": "x8", "value": 9.999884584088951}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {
+    "configure": {
+        "enabled": true,
+        "filter": [
+            "physics"
+        ]
+    },
+    "edges": {
+        "color": {
+            "inherit": true
+        },
+        "smooth": {
+            "enabled": true,
+            "type": "dynamic"
+        }
+    },
+    "interaction": {
+        "dragNodes": true,
+        "hideEdgesOnDrag": false,
+        "hideNodesOnDrag": false
+    },
+    "physics": {
+        "enabled": true,
+        "forceAtlas2Based": {
+            "avoidOverlap": 0,
+            "centralGravity": 0.01,
+            "damping": 0.4,
+            "gravitationalConstant": -50,
+            "springConstant": 0.08,
+            "springLength": 180
+        },
+        "solver": "forceAtlas2Based",
+        "stabilization": {
+            "enabled": true,
+            "fit": true,
+            "iterations": 1000,
+            "onlyDynamicEdges": false,
+            "updateInterval": 50
+        }
+    }
+};
+
+                  
+
+
+                  
+                  // if this network requires displaying the configure window,
+                  // put it in its div
+                  options.configure["container"] = document.getElementById("config");
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+
+                  
+
+
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>

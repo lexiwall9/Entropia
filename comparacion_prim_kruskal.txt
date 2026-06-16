@@ -1,0 +1,31 @@
+ETAPA 9 - COMPARACION PRIM VS KRUSKAL
+============================================================
+
+ARBOL PRIM
+x1 -- x5 | IM = 0.419144
+x5 -- x2 | IM = 0.670811
+x5 -- x9 | IM = 0.006533
+x9 -- x4 | IM = 0.717910
+x9 -- x6 | IM = 0.999651
+x9 -- x3 | IM = 0.002795
+x3 -- x8 | IM = 0.806941
+x8 -- x7 | IM = 0.999988
+
+Cantidad de aristas PRIM: 8
+Peso total PRIM: 4.623774
+
+ARBOL KRUSKAL
+x1 -- x5 | IM = 0.419144
+x5 -- x2 | IM = 0.670811
+x5 -- x9 | IM = 0.006533
+x9 -- x4 | IM = 0.717910
+x9 -- x6 | IM = 0.999651
+x9 -- x3 | IM = 0.002795
+x3 -- x7 | IM = 0.806941
+x7 -- x8 | IM = 0.999988
+
+Cantidad de aristas KRUSKAL: 8
+Peso total KRUSKAL: 4.623774
+
+Resultado: PRIM y KRUSKAL generaron arboles diferentes.
+Ambos pueden ser validos si conservan el mismo peso total.

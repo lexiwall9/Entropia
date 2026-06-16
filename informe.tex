@@ -1,0 +1,482 @@
+﻿\documentclass[12pt,a4paper]{article}
+
+\usepackage[spanish]{babel}
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[T1]{fontenc}
+    \usepackage{helvet}
+    \renewcommand{\familydefault}{\sfdefault}
+\else
+    \usepackage{fontspec}
+    \setmainfont{Arial}
+    \setsansfont{Arial}
+    \renewcommand{\familydefault}{\sfdefault}
+\fi
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\geometry{margin=2.5cm}
+\graphicspath{{./}}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\lstdefinestyle{pseudocodigo}{
+    basicstyle=\ttfamily\small,
+    frame=single,
+    breaklines=true,
+    backgroundcolor=\color{gray!8},
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false
+}
+
+\newcommand{\githuburl}{https://github.com/usuario/Dataset_PRIM_KRUSKAL}
+
+\title{\textbf{AnÃ¡lisis de Dependencia entre Variables Discretas mediante InformaciÃ³n Mutua y Ãrboles de MÃ¡xima ExpansiÃ³n con Prim y Kruskal}}
+\author{Proyecto Dataset\_PRIM\_KRUSKAL\\
+\small CÃ³digo fuente disponible en: \href{\githuburl}{\texttt{https://github.com/usuario/Dataset\_PRIM\_KRUSKAL}}}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Resumen}
+El presente informe analiza la estructura de dependencia entre variables discretas del conjunto de datos \texttt{d9\_strong.csv}, compuesto por 1000 registros y 9 variables categÃ³ricas. La necesidad central consiste en identificar relaciones relevantes entre variables sin asumir linealidad, por lo que se emplea la entropÃ­a de Shannon y la informaciÃ³n mutua como medida de asociaciÃ³n estadÃ­stica. La metodologÃ­a se organiza bajo el enfoque KDD, considerando selecciÃ³n, preprocesamiento, transformaciÃ³n, modelado mediante grafo ponderado y evaluaciÃ³n comparativa de los algoritmos Prim y Kruskal. Los resultados muestran dependencias dominantes entre los pares \(x7-x8\), \(x6-x9\), \(x3-x7\), \(x4-x9\), \(x2-x5\) y \(x1-x5\). AdemÃ¡s, ambos algoritmos obtienen el mismo Ã¡rbol de mÃ¡xima dependencia, con 8 aristas y peso total de 4.623774 bits. Se concluye que la informaciÃ³n mutua permite caracterizar adecuadamente la dependencia entre variables discretas y que Prim y Kruskal validan de forma consistente la misma estructura relacional principal.
+
+\textbf{Palabras clave:} informaciÃ³n mutua, entropÃ­a de Shannon, grafo ponderado, Prim, Kruskal, KDD, Ã¡rbol de mÃ¡xima dependencia.
+
+\section*{Abstract}
+This report analyzes the dependency structure among discrete variables in the \texttt{d9\_strong.csv} dataset, composed of 1000 records and 9 categorical variables. The central need is to identify relevant relationships among variables without assuming linearity; therefore, Shannon entropy and mutual information are used as statistical association measures. The methodology follows the KDD process, including data selection, preprocessing, transformation, weighted graph modeling, and comparative evaluation of Prim and Kruskal algorithms. The results show dominant dependencies between the pairs \(x7-x8\), \(x6-x9\), \(x3-x7\), \(x4-x9\), \(x2-x5\), and \(x1-x5\). In addition, both algorithms obtain the same maximum-dependency tree, with 8 edges and a total weight of 4.623774 bits. It is concluded that mutual information adequately characterizes dependency among discrete variables and that Prim and Kruskal consistently validate the same main relational structure.
+
+\textbf{Keywords:} mutual information, Shannon entropy, weighted graph, Prim, Kruskal, KDD, maximum-dependency tree.
+
+\section{Introducción}
+
+El análisis de relaciones entre variables es una tarea fundamental en ingeniería de sistemas, ciencia de datos y minería de información, debido a que permite reconocer patrones de dependencia que no siempre son evidentes mediante una inspección directa del conjunto de datos. Desde el proceso de descubrimiento de conocimiento en bases de datos, la selección, transformación, modelado e interpretación constituyen fases necesarias para convertir datos en conocimiento útil \citeapaparen{ref:fayyad1996}{Fayyad et al.}{1996}. En escenarios con variables discretas, las medidas basadas en frecuencia y probabilidad resultan pertinentes para cuantificar incertidumbre, dependencia y reducción de información, conforme a los fundamentos de la teoría de la información \citeapaparen{ref:shannon1948}{Shannon}{1948}.
+
+En este proyecto se analiza el conjunto \texttt{d9\_strong.csv}, el cual contiene nueve variables discretas: \(x1\), \(x2\), \(x5\), \(x4\), \(x6\), \(x9\), \(x3\), \(x7\) y \(x8\). El propósito es evaluar la dependencia entre dichas variables mediante información mutua, una medida que estima cuánta información comparte una variable con otra a partir de sus distribuciones marginales y conjuntas \citeapaparen{ref:cover2006}{Cover y Thomas}{2006}. Posteriormente, esas relaciones se representan como un grafo ponderado y se contrastan los algoritmos de \citeapa{ref:prim1957}{Prim}{1957} y \citeapa{ref:kruskal1956}{Kruskal}{1956} para comprobar si ambos identifican una misma estructura de máxima dependencia.
+
+La importancia del problema radica en que un conjunto de datos con múltiples variables puede contener relaciones redundantes, débiles o altamente informativas. Si cada variable se interpreta de manera aislada, se pierde la posibilidad de caracterizar asociaciones entre atributos. Por ello, la información mutua se adopta como criterio de ponderación, dado que mide cuánto conocimiento sobre una variable reduce la incertidumbre de otra \citeapaparen{ref:cover2006}{Cover y Thomas}{2006}. Asimismo, los árboles de expansión permiten resumir un grafo completo en una estructura conectada sin ciclos, manteniendo las relaciones más relevantes bajo un criterio de optimización \citeapaparen{ref:prim1957}{Prim}{1957}; \citeapaparen{ref:kruskal1956}{Kruskal}{1956}.
+
+El objetivo general es \textbf{analizar y validar la estructura de dependencia entre variables discretas mediante información mutua, grafo ponderado y comparación de los árboles de máxima expansión generados por Prim y Kruskal}. La idea central del trabajo sostiene que, si las relaciones de dependencia son suficientemente marcadas, ambos algoritmos deben converger hacia una estructura equivalente de máxima conexión informativa.
+
+\section{Objetivos}
+
+\subsection{Objetivo general}
+
+Analizar y validar la estructura de dependencia entre variables discretas del conjunto \texttt{d9\_strong.csv} mediante entropía de Shannon, información mutua, modelado con grafo ponderado y comparación de los árboles de máxima dependencia generados por los algoritmos Prim y Kruskal.
+
+\subsection{Objetivos específicos}
+
+\begin{itemize}
+    \item Identificar las características estructurales del conjunto de datos, considerando cantidad de registros, variables, dominios, categorías y presencia de valores faltantes.
+    \item Calcular la entropía de Shannon de cada variable para estimar su nivel de incertidumbre individual.
+    \item Determinar la información mutua entre todos los pares de variables discretas para cuantificar su dependencia estadística.
+    \item Estructurar una matriz de información mutua y un grafo ponderado que representen las relaciones entre variables.
+    \item Evaluar los árboles de máxima dependencia obtenidos mediante Prim y Kruskal, considerando número de aristas, peso total y equivalencia estructural.
+    \item Contrastar los resultados obtenidos para comprobar la estabilidad de la estructura relacional identificada.
+\end{itemize}
+\section{Fundamento teÃ³rico}
+
+\subsection{EntropÃ­a de Shannon}
+
+La entropÃ­a de Shannon mide el nivel de incertidumbre asociado a una variable aleatoria discreta \(X\). Si \(X\) puede tomar valores \(x_i\) con probabilidad \(p(x_i)\), su entropÃ­a se define como:
+
+\begin{equation}
+\boxed{\displaystyle H(X) = - \sum_{i=1}^{n} p(x_i)\log_2 p(x_i)}
+\end{equation}
+
+Un valor alto de entropÃ­a indica mayor incertidumbre o mayor dispersiÃ³n de la distribuciÃ³n. Un valor bajo indica concentraciÃ³n de probabilidad en pocas categorÃ­as.
+
+\subsection{InformaciÃ³n mutua}
+
+La informaciÃ³n mutua cuantifica la dependencia entre dos variables discretas \(X\) y \(Y\). Se interpreta como la reducciÃ³n de incertidumbre sobre \(X\) cuando se conoce \(Y\), o viceversa. Su forma general es:
+
+\begin{equation}
+\boxed{\displaystyle I(X;Y) = \sum_{x \in X}\sum_{y \in Y} p(x,y)\log_2 \left(\frac{p(x,y)}{p(x)p(y)}\right)}
+\end{equation}
+
+Donde \(p(x,y)\) representa la probabilidad conjunta y \(p(x)\), \(p(y)\) representan las probabilidades marginales. Si \(X\) e \(Y\) son independientes, la razÃ³n \(\frac{p(x,y)}{p(x)p(y)}\) tiende a 1 y la informaciÃ³n mutua se aproxima a 0. En cambio, valores mayores indican una relaciÃ³n estadÃ­stica mÃ¡s fuerte.
+
+\subsection{Grafo ponderado y Ã¡rbol de mÃ¡xima dependencia}
+
+El conjunto de variables se modela como un grafo no dirigido:
+
+\begin{equation}
+\boxed{\displaystyle G = (V,E,w)}
+\end{equation}
+
+Donde \(V\) es el conjunto de variables, \(E\) es el conjunto de relaciones entre pares de variables y \(w(x_i,x_j)=I(x_i;x_j)\) es el peso de cada arista. Como el proyecto busca conservar las relaciones mÃ¡s informativas sin formar ciclos, se evalÃºa un Ã¡rbol de expansiÃ³n de mÃ¡xima dependencia. Para obtenerlo mediante funciones de Ã¡rbol mÃ­nimo, se invierte el signo del peso:
+
+\begin{equation}
+\boxed{\displaystyle w'(x_i,x_j) = -I(x_i;x_j)}
+\end{equation}
+
+De esta manera, minimizar \(w'\) equivale a maximizar la suma de informaciÃ³n mutua original.
+
+\section{MetodologÃ­a}
+
+La metodologÃ­a se estructura mediante el proceso KDD, ya que permite organizar el flujo de anÃ¡lisis desde la selecciÃ³n del conjunto de datos hasta la interpretaciÃ³n de los resultados.
+
+\subsection{SelecciÃ³n de datos}
+
+El archivo seleccionado fue \texttt{d9\_strong.csv}. El conjunto contiene 1000 observaciones y 9 variables discretas. La Tabla \ref{tab:dataset} resume las caracterÃ­sticas principales.
+
+\begin{table}[H]
+\centering
+\caption{Resumen del conjunto de datos}
+\label{tab:dataset}
+\begin{tabular}{lc}
+\toprule
+\textbf{CaracterÃ­stica} & \textbf{Valor} \\
+\midrule
+Registros & 1000 \\
+Variables & 9 \\
+Valores faltantes & 0 \\
+Tipo de variables & Discretas/categÃ³ricas \\
+Aristas del grafo completo & 36 \\
+Aristas esperadas en el Ã¡rbol & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Preprocesamiento}
+
+Se verificÃ³ la integridad del conjunto de datos mediante conteo de filas, columnas, tipos de datos, dominios y valores faltantes. El resultado confirmÃ³ que no existen datos nulos, por lo que no fue necesario aplicar imputaciÃ³n. Asimismo, todas las variables presentan un nÃºmero reducido de categorÃ­as, como se muestra en la Tabla \ref{tab:dominios}.
+
+\begin{table}[H]
+\centering
+\caption{Dominio y cardinalidad de las variables}
+\label{tab:dominios}
+\begin{tabular}{ccc}
+\toprule
+\textbf{Variable} & \textbf{Dominio} & \textbf{CategorÃ­as} \\
+\midrule
+\(x1\) & \(\{0,1\}\) & 2 \\
+\(x2\) & \(\{0,1\}\) & 2 \\
+\(x5\) & \(\{0,1,2\}\) & 3 \\
+\(x4\) & \(\{0,1\}\) & 2 \\
+\(x6\) & \(\{0,1\}\) & 2 \\
+\(x9\) & \(\{0,1,2,3\}\) & 4 \\
+\(x3\) & \(\{0,1,2\}\) & 3 \\
+\(x7\) & \(\{0,1\}\) & 2 \\
+\(x8\) & \(\{0,1\}\) & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{TransformaciÃ³n}
+
+No se aplicÃ³ discretizaciÃ³n adicional, debido a que todas las variables ya poseen dominios categÃ³ricos acotados. La transformaciÃ³n principal consistiÃ³ en convertir las frecuencias observadas en probabilidades marginales y conjuntas. Dichas probabilidades permitieron calcular entropÃ­as y valores de informaciÃ³n mutua para cada par de variables.
+
+\begin{table}[H]
+\centering
+\caption{EntropÃ­a de Shannon por variable}
+\label{tab:entropias}
+\begin{tabular}{cc}
+\toprule
+\textbf{Variable} & \textbf{EntropÃ­a (bits)} \\
+\midrule
+\(x1\) & 0.747178 \\
+\(x2\) & 0.998846 \\
+\(x5\) & 1.413963 \\
+\(x4\) & 0.717910 \\
+\(x6\) & 0.999651 \\
+\(x9\) & 1.717295 \\
+\(x3\) & 1.515407 \\
+\(x7\) & 0.999988 \\
+\(x8\) & 0.999988 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las mayores entropÃ­as se observan en \(x9\), \(x3\) y \(x5\), lo cual es consistente con su mayor cantidad de categorÃ­as. Las variables binarias \(x7\) y \(x8\) presentan entropÃ­as cercanas a 1 bit, indicando distribuciones prÃ¡cticamente equilibradas.
+
+\subsection{MinerÃ­a y modelado}
+
+La fase de modelado considerÃ³ cuatro operaciones: cÃ¡lculo de informaciÃ³n mutua, construcciÃ³n de la matriz \(IM\), generaciÃ³n del grafo ponderado y obtenciÃ³n del Ã¡rbol de mÃ¡xima dependencia mediante Prim y Kruskal.
+
+\subsubsection{PseudocÃ³digo para informaciÃ³n mutua}
+
+\begin{lstlisting}[style=pseudocodigo,caption={CÃ¡lculo de informaciÃ³n mutua entre dos variables discretas}]
+Entrada: variables discretas X, Y con n registros
+Salida: I(X;Y)
+
+IM <- 0
+Para cada valor x en dominio(X):
+    Para cada valor y en dominio(Y):
+        p_xy <- frecuencia(X=x e Y=y) / n
+        p_x  <- frecuencia(X=x) / n
+        p_y  <- frecuencia(Y=y) / n
+
+        Si p_xy > 0:
+            IM <- IM + p_xy * log2(p_xy / (p_x * p_y))
+
+Retornar IM
+\end{lstlisting}
+
+\subsubsection{PseudocÃ³digo para construcciÃ³n del grafo}
+
+\begin{lstlisting}[style=pseudocodigo,caption={ConstrucciÃ³n del grafo ponderado por informaciÃ³n mutua}]
+Entrada: dataset D con variables V = {x1, x2, ..., xn}
+Salida: grafo ponderado G
+
+Crear grafo no dirigido G
+Agregar cada variable xi como nodo de G
+
+Para i desde 1 hasta n:
+    Para j desde i+1 hasta n:
+        peso <- I(xi; xj)
+        Agregar arista (xi, xj) con peso
+
+Retornar G
+\end{lstlisting}
+
+\subsubsection{PseudocÃ³digo para Prim de mÃ¡xima dependencia}
+
+\begin{lstlisting}[style=pseudocodigo,caption={Prim aplicado al Ã¡rbol de mÃ¡xima dependencia}]
+Entrada: grafo ponderado G con pesos IM
+Salida: Ã¡rbol T de mÃ¡xima dependencia
+
+Para cada arista (u,v) de G:
+    peso_invertido(u,v) <- -IM(u,v)
+
+Seleccionar un nodo inicial
+T <- conjunto vacÃ­o de aristas
+S <- conjunto con el nodo inicial
+
+Mientras existan nodos fuera de S:
+    Elegir la arista de menor peso_invertido
+    que conecte un nodo de S con un nodo fuera de S
+    Agregar la arista original a T
+    Agregar el nuevo nodo a S
+
+Retornar T
+\end{lstlisting}
+
+\subsubsection{PseudocÃ³digo para Kruskal de mÃ¡xima dependencia}
+
+\begin{lstlisting}[style=pseudocodigo,caption={Kruskal aplicado al Ã¡rbol de mÃ¡xima dependencia}]
+Entrada: grafo ponderado G con pesos IM
+Salida: Ã¡rbol T de mÃ¡xima dependencia
+
+Ordenar las aristas de mayor a menor IM
+T <- conjunto vacÃ­o
+Crear una componente independiente por cada nodo
+
+Para cada arista (u,v) en el orden definido:
+    Si u y v pertenecen a componentes distintas:
+        Agregar (u,v) a T
+        Unir las componentes de u y v
+
+    Si T tiene |V|-1 aristas:
+        Detener
+
+Retornar T
+\end{lstlisting}
+
+\subsection{EvaluaciÃ³n e interpretaciÃ³n}
+
+La evaluaciÃ³n comparÃ³ el nÃºmero de aristas, el peso total y la equivalencia estructural entre los Ã¡rboles obtenidos. Para un grafo con 9 nodos, un Ã¡rbol de expansiÃ³n vÃ¡lido debe contener:
+
+\begin{equation}
+\boxed{\displaystyle |E_T| = |V| - 1 = 9 - 1 = 8}
+\end{equation}
+
+TambiÃ©n se verificÃ³ que la suma de informaciÃ³n mutua del Ã¡rbol fuera igual en ambos mÃ©todos:
+
+\begin{equation}
+\boxed{\displaystyle W(T) = \sum_{(x_i,x_j)\in T} I(x_i;x_j)}
+\end{equation}
+
+\section{Resultados}
+
+\subsection{Matriz de informaciÃ³n mutua}
+
+La Figura \ref{fig:matriz} presenta la matriz de informaciÃ³n mutua calculada para todos los pares de variables. La diagonal principal se mantiene en cero porque no se considera la relaciÃ³n de una variable consigo misma. La matriz es simÃ©trica, dado que \(I(X;Y)=I(Y;X)\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{matriz_im.png}
+\caption{Matriz de informaciÃ³n mutua entre variables discretas}
+\label{fig:matriz}
+\end{figure}
+
+Los valores mÃ¡s altos se concentran en pares especÃ­ficos. La relaciÃ³n \(x7-x8\) alcanza 0.999988 bits, seguida por \(x6-x9\) con 0.999651 bits. TambiÃ©n destacan \(x3-x7\) y \(x3-x8\), ambos con 0.806941 bits, y \(x4-x9\) con 0.717910 bits. Estos resultados indican que el conjunto no presenta una dependencia uniforme entre todas las variables, sino grupos relacionales claramente diferenciados.
+
+\begin{table}[H]
+\centering
+\caption{Principales pares de variables segÃºn informaciÃ³n mutua}
+\label{tab:pares}
+\begin{tabular}{cc}
+\toprule
+\textbf{Par de variables} & \textbf{InformaciÃ³n mutua (bits)} \\
+\midrule
+\(x7-x8\) & 0.999988 \\
+\(x6-x9\) & 0.999651 \\
+\(x3-x7\) & 0.806941 \\
+\(x3-x8\) & 0.806941 \\
+\(x4-x9\) & 0.717910 \\
+\(x2-x5\) & 0.670811 \\
+\(x1-x5\) & 0.419144 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Grafo ponderado por informaciÃ³n mutua}
+
+La Figura \ref{fig:grafo} muestra el grafo completo ponderado. Cada nodo representa una variable del conjunto de datos y cada arista representa la informaciÃ³n mutua entre dos variables. Al existir 9 nodos, el grafo completo contiene 36 aristas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{grafo_ponderado_im.png}
+\caption{Grafo ponderado usando informaciÃ³n mutua}
+\label{fig:grafo}
+\end{figure}
+
+La lectura del grafo permite identificar que la conectividad total incluye relaciones muy dÃ©biles, cercanas a cero, junto con relaciones altamente informativas. Por ejemplo, varias aristas entre \(x1\), \(x2\), \(x4\), \(x6\), \(x7\) y \(x8\) presentan valores inferiores a 0.005 bits, por lo que aportan poca dependencia estadÃ­stica. En contraste, las aristas de mayor peso concentran la estructura principal del conjunto.
+
+\subsection{Ãrbol obtenido mediante Prim}
+
+La Figura \ref{fig:prim} presenta el Ã¡rbol de mÃ¡xima dependencia obtenido mediante Prim. Las aristas resaltadas corresponden a las relaciones seleccionadas por el algoritmo despuÃ©s de transformar el problema de maximizaciÃ³n en uno de minimizaciÃ³n mediante pesos negativos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{prim_resultado.png}
+\caption{Ãrbol de mÃ¡xima dependencia obtenido mediante Prim}
+\label{fig:prim}
+\end{figure}
+
+El Ã¡rbol obtenido por Prim conserva las aristas de mayor relevancia informativa y completa la conexiÃ³n del grafo con las aristas necesarias para incorporar todos los nodos sin ciclos. La Tabla \ref{tab:prim} resume las aristas seleccionadas.
+
+\begin{table}[H]
+\centering
+\caption{Aristas seleccionadas por Prim}
+\label{tab:prim}
+\begin{tabular}{cc}
+\toprule
+\textbf{Arista} & \textbf{IM (bits)} \\
+\midrule
+\(x1-x5\) & 0.419144 \\
+\(x5-x2\) & 0.670811 \\
+\(x5-x9\) & 0.006533 \\
+\(x9-x4\) & 0.717910 \\
+\(x9-x6\) & 0.999651 \\
+\(x9-x3\) & 0.002795 \\
+\(x3-x7\) & 0.806941 \\
+\(x7-x8\) & 0.999988 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El peso total del Ã¡rbol de Prim fue:
+
+\begin{equation}
+\boxed{\displaystyle W(T_{Prim}) = 4.623774}
+\end{equation}
+
+\subsection{Ãrbol obtenido mediante Kruskal}
+
+La Figura \ref{fig:kruskal} presenta el Ã¡rbol de mÃ¡xima dependencia calculado mediante Kruskal. Este algoritmo ordena las aristas por peso y agrega aquellas que no formen ciclos, priorizando las relaciones de mayor informaciÃ³n mutua.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{kruskal_resultado.png}
+\caption{Ãrbol de mÃ¡xima dependencia obtenido mediante Kruskal}
+\label{fig:kruskal}
+\end{figure}
+
+El Ã¡rbol final coincide con el obtenido mediante Prim. Esta equivalencia confirma que la estructura relacional dominante es estable frente a dos estrategias algorÃ­tmicas distintas. La Tabla \ref{tab:kruskal} resume el resultado.
+
+\begin{table}[H]
+\centering
+\caption{Aristas seleccionadas por Kruskal}
+\label{tab:kruskal}
+\begin{tabular}{cc}
+\toprule
+\textbf{Arista} & \textbf{IM (bits)} \\
+\midrule
+\(x1-x5\) & 0.419144 \\
+\(x5-x2\) & 0.670811 \\
+\(x5-x9\) & 0.006533 \\
+\(x9-x4\) & 0.717910 \\
+\(x9-x6\) & 0.999651 \\
+\(x9-x3\) & 0.002795 \\
+\(x3-x7\) & 0.806941 \\
+\(x7-x8\) & 0.999988 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El peso total del Ã¡rbol de Kruskal fue:
+
+\begin{equation}
+\boxed{\displaystyle W(T_{Kruskal}) = 4.623774}
+\end{equation}
+
+\subsection{ComparaciÃ³n entre Prim y Kruskal}
+
+La comparaciÃ³n final se resume en la Tabla \ref{tab:comparacion}. Ambos algoritmos generaron un Ã¡rbol con 8 aristas, cumpliendo la condiciÃ³n de conectividad para 9 nodos. AdemÃ¡s, ambos alcanzaron el mismo peso total y seleccionaron el mismo conjunto de aristas.
+
+\begin{table}[H]
+\centering
+\caption{ComparaciÃ³n final entre Prim y Kruskal}
+\label{tab:comparacion}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Criterio} & \textbf{Prim} & \textbf{Kruskal} \\
+\midrule
+Nodos del grafo & 9 & 9 \\
+Aristas del Ã¡rbol & 8 & 8 \\
+Peso total & 4.623774 & 4.623774 \\
+Estructura obtenida & Igual & Igual \\
+Validez del Ã¡rbol & Cumple & Cumple \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El resultado permite comprobar que las relaciones principales del conjunto de datos no dependen de una Ãºnica estrategia de selecciÃ³n. Prim construye el Ã¡rbol expandiendo progresivamente desde un nodo inicial, mientras que Kruskal selecciona aristas globalmente ordenadas por peso. A pesar de esa diferencia operacional, ambos mÃ©todos convergen hacia la misma estructura porque las aristas dominantes presentan pesos claramente superiores frente a las relaciones dÃ©biles.
+
+Es importante observar que algunas aristas incluidas, como \(x5-x9\) y \(x9-x3\), poseen valores bajos de informaciÃ³n mutua. Su presencia no implica una dependencia fuerte, sino que cumplen una funciÃ³n estructural: conectan subgrupos del grafo para formar un Ãºnico Ã¡rbol sin ciclos. Por tanto, el Ã¡rbol final debe interpretarse como una estructura de mÃ¡xima conectividad informativa bajo restricciÃ³n de expansiÃ³n, no como una lista exclusiva de relaciones fuertes.
+
+\section{ConclusiÃ³n}
+
+El objetivo de analizar y validar la estructura de dependencia entre variables discretas fue cumplido mediante el uso de entropÃ­a de Shannon, informaciÃ³n mutua, grafo ponderado y comparaciÃ³n de los algoritmos Prim y Kruskal. El conjunto de datos presentÃ³ 1000 registros, 9 variables discretas y ausencia de valores faltantes, por lo que fue adecuado para el cÃ¡lculo directo de probabilidades marginales y conjuntas.
+
+Los resultados comprobaron que la informaciÃ³n mutua permite identificar relaciones de dependencia relevantes, especialmente en los pares \(x7-x8\), \(x6-x9\), \(x3-x7\), \(x4-x9\), \(x2-x5\) y \(x1-x5\). Estas relaciones concentran la mayor parte de la estructura informativa del conjunto. AdemÃ¡s, Prim y Kruskal generaron el mismo Ã¡rbol de mÃ¡xima dependencia, con 8 aristas y un peso total de 4.623774 bits, validando la consistencia del resultado.
+
+Se concluye que el modelado mediante grafo ponderado ofrece una representaciÃ³n clara de la dependencia entre variables discretas y que la comparaciÃ³n entre Prim y Kruskal constituye un mecanismo Ãºtil para comprobar la estabilidad de la estructura obtenida. El Ã¡rbol resultante resume las asociaciones principales y permite interpretar el conjunto de datos desde una perspectiva relacional, probabilÃ­stica y algorÃ­tmica.
+
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+
+\begin{hangparas}{1.27cm}{1}
+\hypertarget{ref:cover2006}{}Cover, T. M., \& Thomas, J. A. (2006). \textit{Elements of information theory}. Wiley.
+
+\hypertarget{ref:fayyad1996}{}Fayyad, U., Piatetsky-Shapiro, G., \& Smyth, P. (1996). From data mining to knowledge discovery in databases. \textit{AI Magazine, 17}(3), 37--54.
+
+\hypertarget{ref:kruskal1956}{}Kruskal, J. B. (1956). On the shortest spanning subtree of a graph and the traveling salesman problem. \textit{Proceedings of the American Mathematical Society, 7}(1), 48--50.
+
+\hypertarget{ref:prim1957}{}Prim, R. C. (1957). Shortest connection networks and some generalizations. \textit{Bell System Technical Journal, 36}(6), 1389--1401.
+
+\hypertarget{ref:shannon1948}{}Shannon, C. E. (1948). A mathematical theory of communication. \textit{Bell System Technical Journal, 27}(3), 379--423.
+\end{hangparas}
+
+\end{document}
+
