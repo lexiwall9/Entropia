@@ -11,7 +11,7 @@
     \usepackage{fontspec}
     \setmainfont{Times New Roman}
 \fi
-
+\usepackage{pdflscape}
 \usepackage{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -24,8 +24,8 @@
 \usepackage{listings}
 \usepackage{setspace}
 \usepackage{hyperref}
-\usepackage{pdflscape}
-
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 \geometry{margin=2.5cm}
 \graphicspath{{./}}
 \setlength{\emergencystretch}{2em}
@@ -55,7 +55,7 @@
     aboveskip=1.2em,
     belowskip=1.2em
 }
-
+\renewcommand{\lstlistingname}{Algoritmo}
 \newcommand{\githuburl}{https://github.com/lexiwall9/Entropia.git}
 
 \title{\textbf{Análisis de Dependencia entre Variables Discretas mediante Información Mutua y Árboles de Máxima Expansión con Prim y Kruskal}}
@@ -233,86 +233,181 @@ La fase de modelado consideró cuatro operaciones: cálculo de información mutu
 
 \subsubsection{Pseudocódigo para información mutua}
 
-\begin{lstlisting}[style=pseudocodigo,caption={Cálculo de información mutua entre dos variables discretas}]
-Entrada: X, Y y numero de registros n       // Variables discretas analizadas
-Salida: I(X;Y)                               // Dependencia expresada en bits
+\begin{algorithm}[H]
+\caption{Cálculo de información mutua entre dos variables discretas}
+\label{alg:informacion_mutua}
 
-IM <- 0                                      // Inicializar el acumulador
-valoresX <- dominio(X)                       // Extraer categorias unicas de X
-valoresY <- dominio(Y)                       // Extraer categorias unicas de Y
+\begin{algorithmic}[1]
 
-Para cada x en valoresX:
-    Para cada y en valoresY:                 // Evaluar cada combinacion posible
-        p_xy <- frecuencia(X=x e Y=y) / n    // Probabilidad conjunta
-        p_x  <- frecuencia(X=x) / n          // Probabilidad marginal de X
-        p_y  <- frecuencia(Y=y) / n          // Probabilidad marginal de Y
+\Require Variables discretas $X$, $Y$ y número de registros $n$
+\Ensure Información mutua $I(X;Y)$
 
-        Si p_xy > 0:                         // Evitar logaritmo de cero
-            termino <- p_xy * log2(p_xy / (p_x * p_y))
-            IM <- IM + termino               // Acumular contribucion informativa
+\State $IM \gets 0$
+\Comment{Inicializar acumulador}
 
-Retornar IM                                  // Entregar informacion mutua total
-\end{lstlisting}
+\State $valoresX \gets dominio(X)$
+\Comment{Obtener categorías únicas de $X$}
+
+\State $valoresY \gets dominio(Y)$
+\Comment{Obtener categorías únicas de $Y$}
+
+\ForAll{$x \in valoresX$}
+    \ForAll{$y \in valoresY$}
+
+        \State $p_{xy} \gets \dfrac{frecuencia(X=x \land Y=y)}{n}$
+        \Comment{Probabilidad conjunta}
+
+        \State $p_x \gets \dfrac{frecuencia(X=x)}{n}$
+        \Comment{Probabilidad marginal de $X$}
+
+        \State $p_y \gets \dfrac{frecuencia(Y=y)}{n}$
+        \Comment{Probabilidad marginal de $Y$}
+
+        \If{$p_{xy} > 0$}
+            \State $termino \gets p_{xy}\log_2\left(\dfrac{p_{xy}}{p_x p_y}\right)$
+            \Comment{Contribución informativa}
+
+            \State $IM \gets IM + termino$
+            \Comment{Acumular resultado}
+        \EndIf
+
+    \EndFor
+\EndFor
+
+\State \Return $IM$
+\Comment{Información mutua total}
+
+\end{algorithmic}
+\end{algorithm}
 
 \subsubsection{Pseudocódigo para construcción del grafo}
 
-\begin{lstlisting}[style=pseudocodigo,caption={Construcción del grafo ponderado por información mutua}]
-Entrada: dataset D y variables V             // Conjunto de atributos discretos
-Salida: grafo ponderado G                    // Modelo de dependencias
+\begin{algorithm}[H]
+\caption{Construcción del grafo ponderado por información mutua}
+\label{alg:grafo}
 
-G <- GrafoNoDirigido()                       // Inicializar estructura vacia
-Para cada variable xi en V:
-    G.agregarNodo(xi)                        // Una variable corresponde a un nodo
+\begin{algorithmic}[1]
 
-Para i desde 1 hasta |V|:
-    Para j desde i+1 hasta |V|:              // Evitar duplicados y diagonal
-        peso <- InformacionMutua(xi, xj)     // Cuantificar dependencia del par
-        G.agregarArista(xi, xj, peso)        // Asociar IM como peso de la arista
+\Require Dataset $D$ y conjunto de variables $V$
+\Ensure Grafo ponderado $G$
 
-Retornar G                                   // Entregar grafo completo ponderado
-\end{lstlisting}
+\State $G \gets$ GrafoNoDirigido()
+\Comment{Inicializar estructura vacía}
+
+\ForAll{$x_i \in V$}
+    \State AgregarNodo($G$, $x_i$)
+    \Comment{Cada variable se representa como un nodo}
+\EndFor
+
+\For{$i \gets 1$ hasta $|V|$}
+    \For{$j \gets i+1$ hasta $|V|$}
+        \Comment{Evitar duplicados y autoconexiones}
+
+        \State $peso \gets InformacionMutua(x_i,x_j)$
+        \Comment{Cuantificar dependencia estadística}
+
+        \State AgregarArista($G$, $x_i$, $x_j$, $peso$)
+        \Comment{Asignar IM como peso de la arista}
+
+    \EndFor
+\EndFor
+
+\State \Return $G$
+\Comment{Entregar grafo completo ponderado}
+
+\end{algorithmic}
+\end{algorithm}
 
 \subsubsection{Pseudocódigo para Prim de máxima dependencia}
 
-\begin{lstlisting}[style=pseudocodigo,caption={Prim aplicado al árbol de máxima dependencia}]
-Entrada: grafo G con pesos IM                 // Grafo completo de dependencias
-Salida: arbol T de maxima dependencia        // Estructura conectada sin ciclos
+\begin{algorithm}[H]
+\caption{Prim aplicado al árbol de máxima dependencia}
+\label{alg:prim}
 
-Para cada arista (u,v) de G:
-    costo(u,v) <- -IM(u,v)                   // Convertir maximizacion en minimizacion
+\begin{algorithmic}[1]
 
-inicio <- seleccionarNodo(G)                 // Definir el nodo inicial
-T <- conjuntoVacio()                         // Inicializar aristas seleccionadas
-S <- {inicio}                                // Registrar nodos incorporados
+\Require Grafo ponderado $G=(V,E)$ con pesos de información mutua
+\Ensure Árbol de máxima dependencia $T$
 
-Mientras |S| < |V|:
-    e <- menorAristaEntre(S, V-S, costo)      // Elegir mejor conexion disponible
-    T.agregar(e)                              // Incorporar arista sin formar ciclo
-    S.agregar(nodoExterno(e))                 // Expandir el conjunto conectado
+\ForAll{$(u,v)\in E$}
+    \State $costo(u,v) \gets -IM(u,v)$
+    \Comment{Transformar maximización en minimización}
+\EndFor
 
-Retornar T                                   // Arbol de maxima dependencia
-\end{lstlisting}
+\State $inicio \gets seleccionarNodo(G)$
+\Comment{Elegir nodo inicial}
+
+\State $T \gets \emptyset$
+\Comment{Inicializar árbol resultado}
+
+\State $S \gets \{inicio\}$
+\Comment{Conjunto de nodos incorporados}
+
+\While{$|S| < |V|$}
+
+    \State $e \gets$ menorAristaEntre$(S, V-S, costo)$
+    \Comment{Seleccionar la mejor conexión disponible}
+
+    \State AgregarArista$(T,e)$
+    \Comment{Incorporar arista al árbol}
+
+    \State $S \gets S \cup \{nodoExterno(e)\}$
+    \Comment{Expandir conjunto conectado}
+
+\EndWhile
+
+\State \Return $T$
+\Comment{Árbol de máxima dependencia}
+
+\end{algorithmic}
+\end{algorithm}
 
 \subsubsection{Pseudocódigo para Kruskal de máxima dependencia}
 
-\begin{lstlisting}[style=pseudocodigo,caption={Kruskal aplicado al árbol de máxima dependencia}]
-Entrada: grafo G con pesos IM                 // Grafo completo de dependencias
-Salida: arbol T de maxima dependencia        // Resultado con |V|-1 aristas
+\begin{algorithm}[H]
+\caption{Kruskal aplicado al árbol de máxima dependencia}
+\label{alg:kruskal}
 
-A <- ordenarAristasDescendente(G)             // Priorizar mayor informacion mutua
-T <- conjuntoVacio()                          // Inicializar arbol resultado
-CrearConjuntosDisjuntos(V)                    // Un componente por cada nodo
+\begin{algorithmic}[1]
 
-Para cada arista (u,v) en A:
-    Si Buscar(u) != Buscar(v):                // Comprobar que no se forme un ciclo
-        T.agregar(u,v)                        // Conservar la dependencia evaluada
-        Unir(u,v)                             // Fusionar ambos componentes
+\Require Grafo ponderado $G=(V,E)$ con pesos de información mutua
+\Ensure Árbol de máxima dependencia $T$
 
-    Si |T| = |V|-1:
-        Detener                               // El arbol ya conecta todos los nodos
+\State $A \gets OrdenarAristasDescendente(E)$
+\Comment{Priorizar mayor información mutua}
 
-Retornar T                                   // Arbol de maxima dependencia
-\end{lstlisting}
+\State $T \gets \emptyset$
+\Comment{Inicializar árbol resultado}
+
+\State CrearConjuntosDisjuntos$(V)$
+\Comment{Un componente independiente por nodo}
+
+\ForAll{$(u,v)\in A$}
+
+    \If{Buscar$(u) \neq$ Buscar$(v)$}
+
+        \State AgregarArista$(T,(u,v))$
+        \Comment{Evitar la formación de ciclos}
+
+        \State Unir$(u,v)$
+        \Comment{Fusionar componentes conectados}
+
+    \EndIf
+
+    \If{$|T| = |V|-1$}
+
+        \State \textbf{break}
+        \Comment{El árbol ya conecta todos los nodos}
+
+    \EndIf
+
+\EndFor
+
+\State \Return $T$
+\Comment{Árbol de máxima dependencia}
+
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Evaluación e interpretación}
 
@@ -336,7 +431,7 @@ La Figura \ref{fig:matriz} presenta la matriz de información mutua calculada pa
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{matriz_im.png}
+\includegraphics[width=1\textwidth]{matriz_im.png}
 \caption{Matriz de información mutua entre variables discretas}
 \label{fig:matriz}
 \end{figure}
@@ -366,12 +461,7 @@ Los valores más altos se concentran en pares específicos. La relación \(x7-x8
 
 La Figura \ref{fig:grafo} muestra el grafo completo ponderado. Cada nodo representa una variable del conjunto de datos y cada arista representa la información mutua entre dos variables. Al existir 9 nodos, el grafo completo contiene 36 aristas.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.95\textwidth]{grafo_ponderado_im.png}
-\caption{Grafo ponderado usando información mutua}
-\label{fig:grafo}
-\end{figure}
+\begin{figure}[H] \centering \includegraphics[width=1\textwidth]{grafo_ponderado_im.png} \caption{Grafo ponderado usando información mutua} \label{fig:grafo} \end{figure}
 
 La lectura del grafo permite identificar que la conectividad total incluye relaciones muy débiles, cercanas a cero, junto con relaciones altamente informativas. Por ejemplo, varias aristas entre \(x1\), \(x2\), \(x4\), \(x6\), \(x7\) y \(x8\) presentan valores inferiores a 0.005 bits, por lo que aportan poca dependencia estadística. En contraste, las aristas de mayor peso concentran la estructura principal del conjunto.
 
@@ -381,7 +471,7 @@ La Figura \ref{fig:prim} presenta el árbol de máxima dependencia obtenido medi
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{prim_resultado.png}
+\includegraphics[width=1\textwidth]{prim_resultado.png}
 \caption{Árbol de máxima dependencia obtenido mediante Prim}
 \label{fig:prim}
 \end{figure}
@@ -420,7 +510,7 @@ La Figura \ref{fig:kruskal} presenta el árbol de máxima dependencia calculado 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{kruskal_resultado.png}
+\includegraphics[width=1\textwidth]{kruskal_resultado.png}
 \caption{Árbol de máxima dependencia obtenido mediante Kruskal}
 \label{fig:kruskal}
 \end{figure}
