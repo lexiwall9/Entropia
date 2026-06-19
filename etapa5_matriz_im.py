@@ -84,7 +84,11 @@ print("\nArchivo generado: matriz_im.csv")
 # Graficar matriz IM como imagen
 # -------------------------------------------------
 plt.figure(figsize=(10, 8))
-plt.imshow(matriz_im, interpolation="nearest")
+plt.imshow(
+    matriz_im,
+    interpolation="nearest",
+    cmap="Wistia"
+)
 
 plt.title("Matriz de Informacion Mutua (IM)")
 plt.xticks(range(n), variables, rotation=45)
